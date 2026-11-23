@@ -1,111 +1,115 @@
-# Weekly Cryptography Research Digest
+# Cryptography Weekly Digests
 
-> The latest weekly digest is displayed directly on this page. Each issue is also preserved as a dated Markdown file in the archive.
+The newest issue is displayed in full below for immediate reading. Each issue is also preserved as a dated Markdown file.
 
-[Archived copy of this issue](digests/2026/2026-11-16.md)
+[Open the archived copy for November 23, 2026](digests/2026/2026-11-23.md)
 
 ---
 
-**Coverage:** first public postings from November 10–16, 2026. Cross-posts and routine updates were removed; conference full versions and older material revisions are labeled explicitly.
+## Weekly Cryptography Research Digest
+
+**Coverage:** November 17–23, 2026. First public postings in the window are included; cross-posts and routine revisions were deduplicated. Older papers updated during the week were not ranked unless the revision represented a materially new result.
 
 ## Executive summary
 
-Implementation security dominates this week: one paper reports single-trace recovery of ML-KEM and ML-DSA secret polynomials from physical Cortex-M4 measurements, while another extracts an AIMer v3 signing key from one power trace. Separate work reaches 39-step SHA-256 collisions below the generic birthday bound and isolates a previously unstated assumption behind deterministic ECDSA, including counterexamples and an audit of 31 secp256k1 implementations. Protocol analysis finds that Apple’s Private Cloud Compute authentication meets rate-limiting goals but needs a small privacy change and does not achieve its intended accountability property. Constructive results advance verifiable CKKS, lattice blind multi-signatures, isogeny-based PRFs/VRFs, and practical BGV parameter selection; all attacks, proofs, and benchmarks are new author claims that still need independent validation.
+This week’s strongest results combine improved cryptanalytic methods with unusually concrete implementation evidence. A general representation-tree analysis claims substantially better heuristic exponents for subset sum, small-secret LWE, and decoding, while a GPU implementation completes several TII McEliece challenge key recoveries but explicitly does not threaten Classic McEliece parameters. Constructive work reports much smaller Module-LWE/SIS signatures, sub-5 ms high-density CKKS bootstrapping, and a blind-SNARK compiler that sharply reduces proof size. Separate papers establish the first classical free-start collision attacks on full-round AES-256-DM/MMO, characterize optimal bivariate Coppersmith bounds, and give post-quantum adaptive multiparty NIKE from standard static assumptions plus polynomially secure iO; all remain fresh author claims pending broader review.
 
 ## Most relevant papers
 
-### 1. [HIT: Single-Pass Inference for Single-Trace NTT Side-Channel Attacks](https://eprint.iacr.org/2026/2865)
+### 1. [One Type Fits All: A General Analysis of Representation Trees for Subset Sum, LWE and Decoding](https://eprint.iacr.org/2026/2997)
 
-**Yihan Nie, Yuxuan Wang, Yubo Zhao, Zixin He, Wenjing Zheng, Jintong Yu, Shifeng Sun, Chi Zhang, Pei Cao, Dawu Gu · November 11 · Post-quantum side channels**
+**Andre Esser · November 23 · Lattice and code cryptanalysis**
 
-HIT replaces loopy belief propagation with a hierarchical candidate-merging tree for recovering small NTT inputs. The authors report more than a 900× speedup over prior analytical attacks on ML-KEM-768, the first single-trace analytical attack on the ML-DSA NTT, and over 98% polynomial recovery on physical Cortex-M4 targets using 20–80 profiling traces.
+The paper turns representation-tree analysis into a single entropy-based optimization framework, then adds jointly optimized nearest-neighbor filters. The author reports heuristic time (2^{0.2620n}) and memory (2^{0.2120n}) for random subset sum, and time (2^{0.2954n}) for recovering Dilithium-distributed LWE secrets, improving the cited exponents (0.2830n) and (0.378n).
 
-**Why it matters:** ML-KEM and ML-DSA are standardized schemes, and the result targets the NTT operations used in real implementations rather than only an abstract leakage model.  
-**Caveat:** The measurements concern particular Cortex-M4 implementations and profiling conditions; hardened masking, shuffling, or different microarchitectures may change the leakage substantially.
+**Why it matters:** Representation techniques underlie leading attacks on small-secret LWE, subset sum, and decoding, so a reusable analysis that also lowers exponents could affect several concrete-security estimators.  
+**Caveat:** The headline bounds are heuristic asymptotics; concrete costs, optimizer stability, and effects on standardized parameter sets need independent validation.
 
-### 2. [Deterministic ECDSA on secp256k1: the RFC 6979 assumption, a counterexample, and the state of deployed implementations](https://arxiv.org/abs/2611.18449)
+### 2. [Pretzel: Compact Lattice Signatures from Module-LWE and Module-SIS](https://eprint.iacr.org/2026/2970)
 
-**Ilia Prosianoi · November 13 · Signatures / implementation analysis**
+**Alberto Centelles Hidalgo, Justin Thaler, Markos Georghiades · November 21 · Post-quantum signatures**
 
-The paper isolates an assumption, called A*, needed to justify RFC 6979-style deterministic ECDSA when the nonce generator is keyed by the signing key, and gives counterexamples showing that ordinary PRF or auxiliary-input PRF security does not automatically imply it. An audit of 31 secp256k1 implementations finds 28 signing deterministically without added entropy and identifies a historical message-processing deviation that remains in several libraries.
+Pretzel adapts iterative rejection sampling to produce signatures that the authors report are 52–59% smaller than ML-DSA across NIST categories 2, 3, and 5 while signing and verifying faster. Its QROM proof relies on Module-LWE and Module-SIS without the self-target assumption; the category-3 signature is 1,361 bytes.
 
-**Why it matters:** Deterministic ECDSA is widely deployed in cryptocurrency and other secp256k1 systems, so clarifying exactly what its proofs assume is directly relevant to implementations.  
-**Caveat:** The counterexamples separate proof assumptions; they do not demonstrate a practical key-recovery attack on HMAC-SHA-256 as used by conforming RFC 6979 implementations.
+**Why it matters:** A substantial signature-size reduction with a simpler assumption profile would be valuable for bandwidth-sensitive post-quantum deployments.  
+**Caveat:** The design and benchmarks are new; independent cryptanalysis, constant-time implementations, side-channel evaluation, and normalized comparisons are still needed.
 
-### 3. [Collision Attacks on SHA-2: 39-Step SHA-256 below the Birthday Bound](https://eprint.iacr.org/2026/2867)
+### 3. [Packing Stern into L2: GPU-Accelerated Primal-Shortened ISD for High-Codimension Binary Goppa Key Recovery](https://eprint.iacr.org/2026/2993)
 
-**Jiaying Gong, Yongzhuang Wei, Fengrong Zhang, Bohua Wei · November 11 · Symmetric cryptanalysis**
+**Raullen Chai, Xinxin Fan · November 23 · Code-based cryptanalysis**
 
-Using joint message-word pinning, the authors estimate a 39-step SHA-256 collision cost below the generic (2^{128}) birthday bound. Their measured probabilities yield an upper bound of about (2^{124.6}) work for the first collision under their model, while a new 38-step characteristic lowers the estimated cost to (2^{90.9}).
+The authors move the dominant Stern-sampling stage of a primal-shortened ISD attack into GPU L2 cache and release code, recovered keys, harvested codewords, and an independent verifier. Eight L40S GPUs reportedly solve TII-228 in 18.9 minutes, and the work also recovers previously undocumented TII-237 and TII-235 challenge keys.
 
-**Why it matters:** Extending non-generic collision attacks by another SHA-256 step sharpens the measured security margin of one of the world’s most deployed hash functions.  
-**Caveat:** SHA-256 has 64 steps; this is an analytical reduced-round result, not a practical collision attack on full SHA-256.
+**Why it matters:** This is a reproducible, end-to-end demonstration of how memory-layout and GPU engineering can change the practical cost of code-based cryptanalysis.  
+**Caveat:** The paper explicitly states that these challenge recoveries do not demonstrate practical key recovery against Classic McEliece parameters.
 
-### 4. [Security Analysis of Anonymous Authentication in Apple’s Private Cloud Compute](https://eprint.iacr.org/2026/2875)
+### 4. [Classical Free-Start Collision Attacks on Full-Round AES-256-DM and AES-256-MMO](https://eprint.iacr.org/2026/2959)
 
-**Callista Gratz, Anja Lehmann, Andrey Sidorenko · November 12 · Anonymous authentication / privacy**
+**Liyuan Tang, Yanzhao Shen, Xiaoyang Dong · November 20 · Symmetric cryptanalysis**
 
-The authors formalize the authentication layer of Apple Private Cloud Compute as rate-limited, pseudonymously openable tokens. They conclude that the current design meets rate limiting and, with a small modification, its privacy goals, but that the planned abuse-mitigation mechanism would not deliver the intended accountability property; they also propose an anonymous-credential alternative.
+By precomputing solutions to byte-equation conflicts in a guess-and-determine rebound attack, the authors obtain the first reported classical free-start collisions for all 14 AES-256 rounds in Davies–Meyer and Matyas–Meyer–Oseas modes. The stated cost is (2^{60}) time and (2^{24}) memory, with the same method improving full-round free-start differential multicollisions.
 
-**Why it matters:** This is a formal analysis of a deployed, high-profile privacy service whose custom protocol previously lacked a public security definition and proof.  
-**Caveat:** The paper analyzes the authentication protocol rather than the entire Private Cloud Compute stack, and Apple may revise the not-yet-enabled accountability mechanism.
+**Why it matters:** Full-round results expose structural margins that reduced-round analyses cannot show.  
+**Caveat:** Free-start collisions let the attacker choose the chaining value and therefore do not constitute ordinary collisions in a deployed hash construction or a break of AES-256 encryption.
 
-### 5. [A New Class of PRFs and Efficient VRFs from Isogeny-based Group Actions](https://eprint.iacr.org/2026/2856)
+### 5. [High Throughput Meets Low Latency: CKKS Functional Bootstrapping on GPUs](https://eprint.iacr.org/2026/2989)
 
-**Junbo Yang, Willy Susilo, Dung Hoang Duong, Partha Sarathi Roy, Yannan Li, Kazuhide Fukushima, Shinsaku Kiyomoto · November 10 · Post-quantum foundations**
+**Carlos Agulló-Domingo et al. · November 22 · Fully homomorphic encryption**
 
-The authors give generic attacks showing that the security of existing polynomial-in-the-exponent PRFs over composite-order group actions is governed by the smallest—not largest—prime factor, making cited CSIDH-512 and SCALLOP parameter choices insecure under their analysis. They then propose a restrict-then-expand construction for multivariate PRFs and derive VRFs requiring 320 group-action evaluations at roughly 128-bit proof soundness.
+The implementation evaluates discrete CKKS bootstrapping for 64 encrypted Boolean values in 2.30 ms on an RTX 4090 and reports 4.82 ms identity bootstrapping for 16,384 slots on an RTX PRO 6000. For continuous CKKS it reports 3.5–7.4× speedups over a prior GPU implementation on the same accelerator while processing more slots.
 
-**Why it matters:** The work both invalidates a parameter-selection intuition used by recent group-action VRFs and offers a replacement design with much lower claimed evaluation counts.  
-**Caveat:** This is the full version of an ASIACRYPT 2026 paper; the replacement proof is in a generic group-action model with twists, and concrete security and implementation costs need independent review.
+**Why it matters:** Closing CKKS’s latency gap while retaining vectorized throughput could broaden practical encrypted analytics and programmable bootstrapping.  
+**Caveat:** Results depend on GPU model, ring dimension, packing, precision, remaining levels, and comparison baseline; application-level latency and cost require independent reproduction.
 
-### 6. [Batch, Pack, and Prove: More Efficient Verifiable Computation for CKKS](https://arxiv.org/abs/2611.16922)
+### 6. [BOCCHI: Compact Blind SNARK via Malformation-Tolerant Ciphertext Aggregation](https://eprint.iacr.org/2026/2946)
 
-**Ignacio Cascudo, Anamaria Costache, Daniele Cozzo, Dario Fiore, Antonio Guimarães, Eduardo Soria-Vazquez · November 12 · FHE / verifiable computation**
+**Ye Yu, Kexi Huang · November 19 · Zero knowledge and FHE**
 
-The paper introduces a more efficient CKKS arithmetization, the BatchFold ring-polynomial commitment, a packing method that removes the prior (O(N)) range-proof overhead, and SparsePack for circuit-dependent sparse-polynomial evaluations. On a generic neural-network workload, the authors report proofs several orders of magnitude smaller and faster than the prior CKKS-verification approach.
+BOCCHI commits to encrypted data natively and checks a small number of ciphertext aggregates, adding canonical binding and a noise filter to handle malformed ciphertexts. At (2^{22}) constraints, the implementation reports a 6.57 MB proof in 115.3 seconds—9.3× smaller and 2.54× faster than the cited Phalanx baseline.
 
-**Why it matters:** Integrity remains a central obstacle when outsourcing homomorphic computation, and the proposed techniques target the dominant proof-size and verification bottlenecks.  
-**Caveat:** This is a 92-page ASIACRYPT 2026 full version; the headline comparison uses selected neural-network circuits and needs normalized reproduction across parameter sets and implementations.
+**Why it matters:** Blind SNARKs can verify computation over encrypted inputs, but ciphertext openings have made proofs extremely large; aggregation directly targets that bottleneck.  
+**Caveat:** A 6.57 MB proof remains substantial, and the soundness machinery and benchmarks need independent review across different FHE parameters and workloads.
 
-### 7. [BMRaccoon: Blind Multi-Signatures from Lattices](https://eprint.iacr.org/2026/2870)
+### 7. [Coppersmith’s Method for Bivariate Modular Equations: Optimal Small-Root Bounds](https://eprint.iacr.org/2026/2985)
 
-**Keerthi Aiswarya Varshini, Kanchan Bisht, Palkesh Jain, Maria Francis, R. Kabaleeshwaran · November 11 · Post-quantum signatures**
+**Zhaopeng Ding, Yanshuo Zhang, Zhaopeng Dai, Ziyang Yan, Ying Chen · November 22 · Cryptanalytic foundations**
 
-BMRaccoon is presented as the first lattice-based blind multi-signature, with a two-round signing protocol, concurrent-session security, and blindness against malicious colluding signers. For 32 signers and up to (2^{32}) sessions, the proposed instance has roughly 67 KB signatures and 15 KB verification keys.
+The authors characterize the optimal small-root bounds achievable by standard triangular shift constructions for general bivariate modular equations. Their quasi-Newton polygons turn shift selection into an explicit geometric computation, extending an optimality theory previously understood mainly in the univariate setting.
 
-**Why it matters:** Blind multi-signatures support decentralized issuance of privacy-preserving tokens without exposing the signed message to the participating issuers.  
-**Caveat:** The proof uses random-oracle and knowledge-of-secret-key models plus a new algebraic one-more assumption, and the signatures remain large for bandwidth-constrained applications.
+**Why it matters:** Coppersmith-style small-root methods are central to many RSA and hidden-number attacks, and a general optimal-bound calculation clarifies both attack potential and framework limits.  
+**Caveat:** The result concerns a particular family of shift constructions; it does not rule out stronger bounds from different lattices, auxiliary polynomials, or nonstandard techniques.
 
-### 8. [From Dependent Ciphertexts to Sharp Bounds for Polynomial Evaluation in BGV](https://eprint.iacr.org/2026/2869)
+### 8. [Post-Quantum Adaptive Multiparty NIKE](https://eprint.iacr.org/2026/2938)
 
-**Chiara Marcolla, Nadir Murru, Matilda Urani · November 11 · Fully homomorphic encryption**
+**Shafik Nassar, Brent Waters · November 18 · Cryptographic foundations**
 
-The paper gives an average-case BGV noise analysis that tracks dependencies among ciphertext errors and correlations induced by the keys, then extends it to polynomial evaluation. The reported estimates stay within 1.2 bits of experiments and enable ciphertext moduli averaging about 11.5% smaller than OpenFHE’s choices in the tested settings.
+The paper introduces key-accumulative PRFs and uses them with polynomially secure indistinguishability obfuscation to construct adaptively secure multiparty non-interactive key exchange. The authors claim the first such schemes based on standard static post-quantum polynomial assumptions, including Ring-LWE, while supporting an unbounded user population with group and corruption bounds fixed at setup.
 
-**Why it matters:** Better noise prediction can reduce ciphertext size and computation without risking decryption failures from underestimated noise.  
-**Caveat:** Average-case estimates depend on the analyzed distributions and workloads; end-to-end speedups and safety margins need validation across libraries, circuits, and security parameters.
+**Why it matters:** Adaptive security for groups larger than three has been a persistent barrier for multiparty NIKE, especially under post-quantum assumptions.  
+**Caveat:** The construction still relies on polynomially secure iO and is primarily foundational; practical instantiation and concrete efficiency remain open.
 
 ## Other notable work by topic
 
-- **Zero knowledge and proofs:** [Revisiting Fiat–Shamir NIZKPs and Signatures from Seed-Friendly Sigma Protocols](https://eprint.iacr.org/2026/2858) claims straight-line extraction from salted seed trees without an extra proof field; [Anamorphic NIZK](https://eprint.iacr.org/2026/2866) formalizes publicly verifiable proofs carrying covert messages; [ASCENT](https://eprint.iacr.org/2026/2853) compiles exact lattice-norm constraints with constant-size prover communication.
-- **Post-quantum and protocols:** [Toward Efficient Post-Quantum Bitcoin Bridges](https://eprint.iacr.org/2026/2877) measures the still-large on-chain and off-chain cost of garbling a WHIR/STARK verifier; [Information-Theoretic Threshold Designated-Verifier Digital Signatures](https://arxiv.org/abs/2611.18355) reports three unconditional threshold constructions evaluated on a Raspberry Pi 4; [Tightly Secure and Modular Post-Quantum TLS Handshakes](https://eprint.iacr.org/2026/2864) gives a tighter reduction framework for PQ TLS 1.3 and KEMTLS.
-- **Implementations and side channels:** [Triads below the ISA](https://eprint.iacr.org/2026/2874) explores Intel microcode as an optimization target and reports 7.3–9.8% fewer cycles for X25519 than selected native libraries; [A Single-Trace Side-Channel Attack on AIMer v3](https://eprint.iacr.org/2026/2859) reports full-key recovery from one signature trace on Cortex-M4; [Optimized Solving Strategy and Two-Step Estimator for LWE with Hints](https://eprint.iacr.org/2026/2873) reports much faster recovery experiments when perfect side-channel hints are available.
-- **Older material revisions:** [Extending Distinguishing to Key Recovery for Subfield Subcodes of GRS Codes](https://eprint.iacr.org/2026/1747), first posted August 20, added degree-7 experiments and a detailed comparison on November 13; its heuristic Classic McEliece estimates remain (2^{90})–(2^{101}) bit operations excluding memory access. [Revisiting Witness-Succinct UC-lifting Compilers](https://eprint.iacr.org/2026/2453), first posted October 12 and revised November 12, identifies a missing non-rerandomizability requirement in a EUROCRYPT 2023 compiler and proposes a replacement framework. Neither is ranked as a new paper.
+- **Post-quantum primitives and assessment:** [LARK](https://eprint.iacr.org/2026/3000) reports 42.85–68% smaller keys than LEAP and sub-one-cycle-per-byte AVX-512 performance under decisional NTRU and a new Ring-LAM assumption. [When Confirmation Tags Are Not Enough](https://eprint.iacr.org/2026/2929) recovers every coefficient of a source-available research HCR-KEM from ordinary decapsulation outputs, illustrating why confirmation-only validation can leak even without an explicit failure bit.
+- **Privacy and foundations:** [Fake-Hiding Deniable Secret Sharing from One-Way Functions](https://eprint.iacr.org/2026/2966) gives statistical fake hiding from one-way functions in a majority-faker regime and characterizes stronger fake hiding via public-key encryption. [“More Than You Expect!”](https://arxiv.org/abs/2611.27174) extracts semantic labels from encrypted-vector-search access patterns, reaching up to 84.3% mean record-label accuracy with 1% known labels in the authors’ experiments.
+- **Applied security and deployment:** [Your Camera Can Hear You](https://arxiv.org/abs/2611.27964) finds high-rate gyroscope data exposed through Android Camera2 metadata on 37 of 50 tested phones and reports cross-device speech recovery without microphone permission. [Post-Quantum Migration in Brownfield 5G Core Networks](https://arxiv.org/abs/2611.27735) demonstrates mediated X25519MLKEM768 deployment and rollback in an Open5GS testbed, with a reported 3.383 ms median registration-latency increase.
+- **AI-assisted cryptanalysis:** [Do Alice and Bob Dream of the Oracle?](https://arxiv.org/abs/2611.27729) describes an agent workflow that the authors say produced thirteen reproducible AES and Keccak results. The claims and released artifacts merit paper-by-paper verification rather than treating the methodology itself as evidence of correctness.
+- **Older revision excluded from ranking:** [Nonlinear Invariant Attacks on Full CRAFT](https://eprint.iacr.org/2026/2918) was first posted on November 16 and revised on November 22. Its full-round chosen-tweak key-recovery claims are notable, but it falls outside this digest’s first-posting window.
 
 ## Watch next
 
-- Independent physical reproduction of HIT and AIMer attacks, especially against masked or shuffled implementations.
-- Responses from Apple and affected deterministic-ECDSA libraries to the PCC and RFC 6979 analyses.
-- Verification of the 39-step SHA-256 cost model and whether message-word pinning extends further.
-- Reassessment of existing group-action PRF/VRF parameters after the smallest-prime-factor attacks.
-- Reproduction of BatchFold/SparsePack and BGV parameter reductions under uniform hardware, circuits, and security targets.
-- Concrete evaluation of BMRaccoon’s assumptions, 67 KB signatures, and multi-signer deployment costs.
+- Concrete-security estimator updates for the new representation-tree exponents against ML-DSA, ML-KEM, and code-based parameters.
+- Independent cryptanalysis and constant-time implementations of Pretzel.
+- Reproduction of the GPU McEliece, CKKS, and BOCCHI benchmarks under uniform hardware and parameter choices.
+- Clarification of what the AES-256 free-start result implies—and does not imply—for specific compression-function deployments.
+- Proof-level review of the bivariate Coppersmith optimality characterization and the adaptive multiparty-NIKE reduction.
+- Vendor responses to the Android Camera2 metadata channel and evaluations after platform mitigations.
 
 ---
 
 ## Previous digests
 
+- [November 10–16, 2026](digests/2026/2026-11-16.md)
 - [November 3–9, 2026](digests/2026/2026-11-09.md)
 - [October 27–November 2, 2026](digests/2026/2026-11-02.md)
 - [October 20–26, 2026](digests/2026/2026-10-26.md)
@@ -124,4 +128,4 @@ The paper gives an average-case BGV noise analysis that tracks dependencies amon
 
 ## About this archive
 
-This repository contains weekly research summaries, links, relevance assessments, and caveats. It does not contain the digest-generation tool or workflow source code. These digests distinguish authors' claims from independently verified results where possible and are not substitutes for reading the primary papers.
+This repository contains weekly research summaries, links, relevance assessments, and caveats. It does not contain the digest-generation tool or workflow source code. These digests distinguish authors’ claims from independently verified results where possible and are not substitutes for reading the primary papers.
