@@ -1,132 +1,123 @@
 # Cryptography Weekly Digests
 
-The newest issue is displayed in full below for immediate reading. Each issue is also preserved as a dated Markdown file.
-
-[Open the archived copy for November 30, 2026](digests/2026/2026-11-30.md)
+The newest issue is displayed in full below. [Open the archived copy for December 7, 2026](digests/2026/2026-12-07.md).
 
 ---
 
 ## Weekly Cryptography Research Digest
 
-**Coverage:** November 24–30, 2026. First public postings in the window are included; cross-posts and routine revisions were deduplicated. Older papers updated during the week were excluded unless a revision introduced a materially new result.
+**Coverage:** first public postings from December 1–7, 2026. Cross-posts were deduplicated; ordinary revisions of older work were excluded.
 
-## Executive summary
+### Executive summary
 
-This week’s strongest practical result is a cryptanalysis of DataSeal showing that encrypted linear checksums can be forged with very low multiplicative depth, including experiments that change MNIST predictions while passing verification. Post-quantum deployment work is unusually concrete: Quorus 2.0 claims four-round threshold ML-DSA signing for arbitrary party counts, while a separate method reduces MAYO, QR-UOV, and UOV public keys without changing signing or verification. On the foundations side, new papers give a provable improvement for balanced random modular subset sum, near-quadratic quantum query security for a classical key-agreement construction, and one-bit-per-gate distributed garbling under Ring-LWE and local PRGs. A new native box-enumeration method may also change the practical cost model of lattice attacks, while a tight post-quantum nonce-misuse analysis sharpens the security picture for standardized Ascon; all are fresh author claims awaiting broader review.
+This week’s strongest theoretical results improve the efficiency assumptions behind private information retrieval and succinct verification: one paper gives nearly square-root total cost for information-theoretic PIR with preprocessing, while another builds sublinear interactive arguments from exponentially hard regular one-way functions rather than collision-resistant hashing. Exact circuit-complexity results settle the minimum number of nonlinear gates needed for common multi-operand additions and provide machine-checked constructions relevant to SHA-256. On the systems side, authors report large gains for GPU FHE, private vector search, dynamic anonymous credentials, and dealer-free distributed point functions; a separate cryptanalytic study extends black-box extraction attacks to deeper quantized neural networks. All performance and security claims are from newly posted papers and need independent validation.
 
-## Most relevant papers
+### Most relevant papers
 
-### 1. [Forging Encrypted Linear Checksums in Verifiable FHE: A Cryptanalysis of DataSeal](https://eprint.iacr.org/2026/3047)
+1. [Nearly Optimal Information-Theoretic PIR with Client Preprocessing](https://eprint.iacr.org/2026/2524)  
+   **Jesko Dujmovic, Zhengnan Lai, Daniel Wichs · December 2 · Private information retrieval**
 
-**Jiseok Bang, Seungkwang Lee · November 25 · FHE integrity / cryptanalysis**
+   The authors give a single-server PIR scheme with perfect information-theoretic privacy in a preprocessing model. For an (n)-bit database, client storage, client and server computation, and total communication are all (n^{1/2+o(1)}), while online communication is (n^{o(1)}), improving the previous roughly (n^{2/3}) preprocessing trade-off.
 
-The authors show that each of DataSeal’s two published matrix checks can be bypassed by substituting a different public function without ciphertext multiplication. Even when both checks are used, two authenticated input columns yield a nonzero checksum-preserving error with probability (1-q^{-2}), subject to correct decryption; SEAL/BGV experiments include MNIST forgeries that pass verification while changing predictions.
+   **Why it matters:** It moves several core PIR resources close to the natural square-root barrier simultaneously.  
+   **Caveat:** The result relies on client preprocessing and is asymptotic; concrete storage, setup, and latency costs are not established.
 
-**Why it matters:** It exposes a concrete gap between encrypted computation and verifiable encrypted computation, and it tests the attack in a real FHE library rather than only algebraically.  
-**Caveat:** The original DataSeal implementation and its unpublished parameter choices were unavailable, so the paper validates its own layouts and modulus chains rather than reproducing the authors’ exact deployment.
+2. [Succinct Interactive Commitments and Arguments for NP from Exponentially Hard Regular One-Way Functions](https://eprint.iacr.org/2026/2525)  
+   **Jesko Dujmovic, Daniel Wichs · December 2 · Succinct arguments / foundations**
 
-### 2. [Quorus 2.0: Practical and Scalable Threshold Signature Scheme for NIST-Standardized ML-DSA](https://eprint.iacr.org/2026/3044)
+   This paper constructs succinct interactive arguments for NP from exponentially hard regular one-way functions, avoiding the collision-resistant or multi-collision-resistant hashing assumptions used by prior approaches. For a (T)-step computation it obtains sublinear communication, round complexity, and verifier work of roughly (T^	heta) for a constant (	heta<1).
 
-**Alexander Bienstock, Leo de Castro, Antigoni Polychroniadou, Akash Shah, Akira Takahashi · November 25 · Post-quantum threshold signatures**
+   **Why it matters:** It weakens the qualitative primitive needed for succinct verification and narrows the gap between one-way functions and stronger hashing assumptions.  
+   **Caveat:** The assumption still requires exponential hardness and regularity, and the protocol is interactive with sublinear—not polylogarithmic—costs.
 
-Quorus 2.0 statistically simulates rejected ML-DSA transcripts, avoiding added noise and assumptions beyond those underlying ML-DSA. The protocol supports any number of parties with fewer than half malicious, uses four online rounds rather than the cited predecessor’s sixteen, reports 3.3× less online communication, and completes its online WAN phase in under a second in the authors’ deployment.
+3. [The Exact Multiplicative Complexity of Multi-Operand Addition and Bit Heaps](https://eprint.iacr.org/2026/2516)  
+   **Ido Rosenbaum · December 1 · Circuit complexity / symmetric cryptography**
 
-**Why it matters:** Threshold signing that preserves the unmodified FIPS 204 signature distribution could make post-quantum custody and distributed authorization substantially easier to deploy.  
-**Caveat:** The protocol and benchmarks are new; preprocessing costs, denial-of-service behavior, implementation hardening, and performance outside the reported network setup need independent evaluation.
+   The paper determines the exact number of AND gates required for broad classes of binary additions and bit heaps; for example, adding two 32-bit words modulo (2^{32}) needs exactly 31 AND gates, while adding three needs 60. The constructions and lower bounds are formalized in Lean and are applied to the addition structure inside SHA-256.
 
-### 3. [One-Bit-per-Gate Distributed Garbling and Constant-Round Malicious MPC](https://eprint.iacr.org/2026/3052)
+   **Why it matters:** Exact nonlinear-gate counts are useful for MPC, zero knowledge, masking, and other settings where AND gates dominate cost.  
+   **Caveat:** Gate count alone does not capture depth, communication, memory, or implementation-specific performance.
 
-**Hanjun Li, Huijia Lin, George Lu · November 26 · MPC / distributed garbling**
+4. [Celeritas: Architecture-Aware FHE Kernel Generation Across Diverse GPUs](https://arxiv.org/abs/2612.03467)  
+   **Siddharth Jayashankar, Michael B. Sullivan, Simon Langowski, Wenting Zheng, Dimitrios Skarlatos, Christos Kozyrakis · December 3 · Fully homomorphic encryption**
 
-Under Ring-LWE and constant-locality pseudorandom generators, the construction gives distributed garbling in which each garbler communicates an amortized (1+o(1)) bits per circuit gate for sufficiently large circuits. It is constant-round and secure against malicious corruption of all but one garbler, yielding constant-round MPC with the same per-party asymptotic communication.
+   Celeritas generates GPU kernels that adapt FHE arithmetic to device-specific memory and compute characteristics. The authors report 6.6 ms CKKS bootstrapping on one NVIDIA B300, 3.8 ms across multiple GPUs, and 1.8–2.2× application-level speedups over their comparison system.
 
-**Why it matters:** Previous efficient distributed garbling inherited roughly a security parameter’s worth of communication per gate; approaching one bit changes the asymptotic bandwidth picture for large computations.  
-**Caveat:** The guarantee is asymptotic, depends on circuit size relative to depth and I/O, and relies on constant-locality PRGs in addition to Ring-LWE; concrete implementations are not yet reported.
+   **Why it matters:** Portable kernel generation could make rapid hardware changes less disruptive to FHE implementations.  
+   **Caveat:** The headline figures use selected high-end hardware, workloads, parameters, and baselines; independent normalized reproduction is needed.
 
-### 4. [Chord Reduction: Efficient Enumeration in Practical Lattice Attacks](https://eprint.iacr.org/2026/3087)
+5. [Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64](https://arxiv.org/abs/2612.04749)  
+   **Mathis Ayma, Damian Vizár, Giulio Masinelli · December 4 · Applied cryptanalysis**
 
-**Navid Abapour · November 27 · Lattice cryptanalysis**
+   The authors extend black-box model-extraction techniques to deeper fully connected ReLU networks with 4- or 8-bit weights under float32, and to 4-bit networks under int16 arithmetic. They report end-to-end recovery for networks with several hidden layers and extend the method to as many as eight hidden layers by relaxing a prior input-region requirement.
 
-Chord reduction and the chord sieve enumerate the axis-aligned boxes that arise in bounded-noise LWE and SIS attacks directly, instead of covering them with Euclidean balls. The paper proves a lower bound on the bounding-ball overhead and reports 1.03–2.31 visited nodes per output point, with up to 29× speedups over the compared procedures.
+   **Why it matters:** It shows that quantization and lower-precision execution do not by themselves prevent algebraic extraction of neural-network parameters.  
+   **Caveat:** The attacks target specific fully connected ReLU architectures and query access; applicability to transformers, convolutions, noisy APIs, and defenses remains open.
 
-**Why it matters:** Many concrete lattice attacks target infinity-norm boxes, so a native enumerator can alter both implementation performance and attack-cost estimation.  
-**Caveat:** The work is labeled an ACNS 2027 major-revision version; its reported speedups depend on the chosen dimensions, bases, box geometry, and comparison implementations.
+6. [Loki: Updatable Anonymous Credentials from Dynamic zkSNARKs](https://eprint.iacr.org/2026/2509)  
+   **Zhongjing Wei, Charalampos Papamanthou, Alin Tomescu, Yupeng Zhang · December 1 · Anonymous credentials / zero knowledge**
 
-### 5. [Faster Provable Algorithm For Random Modular Subset Sum](https://eprint.iacr.org/2026/3055)
+   Loki lets issuers update policies or credential state without forcing every holder to obtain a fresh credential. Its prototype reports 0.8–1.3 ms policy updates and large speedups over regenerating credentials, including an 8.2× improvement in a JWT reissuance scenario.
 
-**Hyeonhak Kim, Jiseung Kim, Changmin Lee · November 26 · Cryptanalytic foundations**
+   **Why it matters:** Efficient updates address a practical lifecycle problem for privacy-preserving identity systems.  
+   **Caveat:** The gains depend on the dynamic-SNARK design, setup assumptions, policy model, and selected benchmarks.
 
-For balanced density-one random modular subset sum, the authors give a randomized classical algorithm using at most (2^{0.2614n}) bit operations and (2^{0.2373n}) bits of space for sufficiently large (n). Unlike the cited (2^{0.283n}) result, the new bound does not rely on heuristic assumptions.
+7. [Stitching the Tree: Constant-Round Dealer-Free Distributed Point Functions](https://eprint.iacr.org/2026/2527)  
+   **Nan Cheng, Ioannis Katis, Katerina Mitrokotsa · December 2 · MPC / distributed point functions**
 
-**Why it matters:** Representation techniques for subset sum are closely connected to lattice and code cryptanalysis, and a provable exponent below a previous heuristic bound is an unusual step forward.  
-**Caveat:** These are asymptotic bounds for a specific random, balanced, density-one distribution; concrete crossover points and effects on deployed cryptosystems remain unclear.
+   The paper gives a dealer-free DPF framework that avoids linear-round tree traversal and exponential local work. The authors report a six-round LPN-based construction independent of domain size, plus substantial evaluation and WAN key-generation speedups over cited alternatives.
 
-### 6. [Exact Post-Quantum Security Analysis of Ascon Authenticated Encryption under Nonce Misuse](https://eprint.iacr.org/2026/3076)
+   **Why it matters:** Faster dealer-free DPF generation can improve private lookup, telemetry, and MPC systems that cannot trust a preprocessing dealer.  
+   **Caveat:** The malicious variant permits specified selective-failure leakage, and the performance comparisons are author-run.
 
-**Rentaro Shiba, Tetsu Iwata · November 27 · Symmetric cryptography / quantum security**
+8. [Palette: Scalable and Accurate Private Vector Search](https://eprint.iacr.org/2026/2526)  
+   **Abdulrahman Diaa, Rasoul Akhavan Mahdavi, Sarvar Patel, Joon Young Seo, Kevin Yeo · December 2 · Private search**
 
-In the quantum random-permutation model, the paper proves nonce-misuse confidentiality and authenticity bounds up to (min{2^{kappa/2},2^{c/3}}) queries for NIST-standardized Ascon AEAD, improving the prior key-length dependence. Matching-exponent attacks combine internal-state recovery with forgery or key recovery, plus Grover search.
+   Palette combines approximate nearest-neighbor techniques with cryptographic protection for large vector databases. On 100 million SIFT vectors, the authors report 90% Recall@10, about 0.6 seconds WAN latency, more than 5× speedup over selected baselines, and sharply lower persistent client state.
 
-**Why it matters:** Ascon targets constrained deployments where nonce failures are plausible, so a tight post-quantum bound clarifies the real margin under misuse.  
-**Caveat:** The result is model-specific: adversaries make classical construction queries but quantum permutation queries, and the attacks use qRAM-style quantum search assumptions.
+   **Why it matters:** Vector search is central to retrieval systems, and simultaneously reducing latency, communication, and client state is difficult.  
+   **Caveat:** Results are dataset- and parameter-dependent; leakage, update handling, adversarial queries, and performance on modern embedding distributions need broader study.
 
-### 7. [Compressing UOV/MAYO Public Keys for Free](https://eprint.iacr.org/2026/3081)
+### Other notable work by topic
 
-**Ward Beullens · November 27 · Post-quantum signatures**
+- **PIR and function secret sharing:** [Multiparty DPF with (o(sqrt N)) Keys from Black-Box Groups](https://eprint.iacr.org/2026/2523) obtains (O(N^{1/3})) keys under DDH and (O(N^{1/4})) under SXDH for constant-party settings, without a concrete implementation.
+- **Privacy-preserving protocols:** [Circuit-Based Structure-Aware PSI](https://eprint.iacr.org/2026/2539) reports lower communication and runtime by exploiting structured inputs; [Decoding Pseudorandom Code Obliviously](https://eprint.iacr.org/2026/2521) protects both verifier content and server keys with an (O(nlog^2 n))-communication protocol.
+- **Encrypted computation:** [Secret-Key and Public-Key SHE with Unlimited Ciphertexts from Random Ideal Rank Metric Codes](https://arxiv.org/abs/2612.04738) proposes somewhat homomorphic encryption based on new rank-metric assumptions; [Computationally Efficient Nonlinear Encrypted Dynamic Control with FHE](https://arxiv.org/abs/2612.04721) reports lower key-switching complexity and real-time control experiments.
+- **Post-quantum zero knowledge:** [Succinct Post-Quantum ZK Proofs of Floating-Point LLM Inference](https://arxiv.org/abs/2612.02452) gives a bf16-oriented transparent proof system and reports a 53-minute proof for GPT-2 small, with a 51.6 MiB proof and 5.7-second verification.
+- **Protocols:** [Deniable Sortition](https://eprint.iacr.org/2026/2510) formalizes private jury selection in which even a malicious selected participant cannot convincingly prove membership.
+- **Version note:** [Witness Encryption from Merkle Puzzles](https://eprint.iacr.org/2026/2507) was first received on November 30 and revised during this window, so it was not ranked as a newly posted paper.
 
-The key generator chooses part of the secret so that additional entries of the public map can be regenerated from the public seed rather than stored. The claimed reductions are 14–19% for MAYO, 5.2–21.4% for QR-UOV, and 3.4–6.9% for UOV, with unchanged signing and verification and a proof that the modification preserves security.
+### Watch next
 
-**Why it matters:** Public-key size is a primary deployment cost for these short-signature NIST candidates, and the method requires no verifier-side redesign.  
-**Caveat:** The proof and parameter calculations need independent review, and constrained-device key generation costs and side-channel behavior have not yet been characterized.
-
-### 8. [Classical Key Agreement with Near-Quadratic Quantum Security](https://eprint.iacr.org/2026/3057)
-
-**Samuel Bouaziz–Ermann · November 26 · Cryptographic foundations**
-
-In the random-oracle query model, two- and three-message classical protocols use (widetilde O(N)) honest queries while a constant-success quantum eavesdropper needs (widetildeOmega(N^2)) queries, matching the applicable classical attack up to logarithmic factors. A more efficient implementation variant weakens the proven quantum lower bound to (Omega(N^{4/3})).
-
-**Why it matters:** It nearly restores Merkle’s quadratic honest-versus-attacker gap even against quantum eavesdroppers, at least in an idealized query model.  
-**Caveat:** The strongest result is a random-oracle query-complexity theorem, not a standard-model key exchange with practical parameters; the efficient variant has a smaller security gap.
-
-## Other notable work by topic
-
-- **Privacy and verifiability:** [When Verification Leaks](https://eprint.iacr.org/2026/3039) gives selective-failure attacks on small-client-storage verifiable PIR—about 6% acceptance for a correct single-position guess under the original parameters—and proposes a proof-before-decryption repair. [Beyond the Input-Length Barrier](https://eprint.iacr.org/2026/3038) proves explicit (1.29n+Omega(log n)) AND-call lower bounds and a (1.26n-O(log n)) OT lower bound for almost every Boolean function.
-- **Lattice and signature engineering:** [Falcon’s Efficient Cousin](https://eprint.iacr.org/2026/3088) claims near-optimal trapdoor quality with linear signing memory, fixed width, and modest concrete signature/security gains relative to Falcon-512. [BIFOLD](https://eprint.iacr.org/2026/3054) reports 127.8 ms ResNet-20 homomorphic inference on an RTX 5090 with 2.19× lower latency and 6.1× smaller evaluation keys than its cited baseline.
-- **Cryptanalysis and formalization:** [The Planted Vector Is Almost Never Shortest Above the Critical Density](https://eprint.iacr.org/2026/3090) proves the “almost no” half of the Lagarias–Odlyzko sharpness conjecture and formalizes its main theorem in Lean 4. [MechCrypto](https://eprint.iacr.org/2026/3050) reports an agent-assisted analysis of 119 lightweight-cipher candidates and releases artifacts; its many new mechanisms should be validated individually.
-- **Implementation:** [Bit-Exact Symmetric Cryptography on Edge AI Accelerators](https://eprint.iacr.org/2026/3089) reports silent incorrect outputs and poor energy efficiency when mapping bit-exact symmetric primitives to tested AI accelerators. [Tailor](https://arxiv.org/abs/2611.35448) proposes hardware scheduling and datapath techniques for heterogeneous multi-scalar multiplication in zero-knowledge proof systems.
-- **Exploratory factoring:** [An Index-Based Number Field Sieve for Integer Factorization](https://eprint.iacr.org/2026/3085) proposes a one-sided NFS variant based on order indices. The abstract gives no asymptotic or concrete advantage, and the manuscript discloses predominantly AI-generated development, so it is listed as exploratory rather than ranked.
-
-## Watch next
-
-- Independent reproduction of the DataSeal forgeries against any released original implementation and evaluation of repairs that provide cryptographic integrity rather than additional linear checks.
-- Audits and cross-implementation benchmarks for Quorus 2.0, especially preprocessing, abort handling, and malicious-WAN behavior.
-- Concrete implementations of one-bit-per-gate distributed garbling and estimates of the circuit-size threshold at which the asymptotic savings appear.
-- Updates to lattice attack estimators using native box enumeration, plus independent reproduction of chord-reduction speedups.
-- Proof-level review of the subset-sum exponent, Ascon quantum bounds, and UOV/MAYO key-compression reduction.
-- Practical instantiations—or barriers to instantiation—of the near-quadratic quantum-secure key-agreement construction.
+- Proof-level scrutiny and concrete instantiations of the new PIR and regular-one-way-function constructions.
+- Independent reproduction of Celeritas, Palette, Loki, and dealer-free DPF benchmarks under matched security and hardware conditions.
+- Whether exact addition circuits produce measurable gains in MPC, SNARK, and masking implementations.
+- Extension of quantized-network extraction to convolutional and transformer architectures, and evaluation of practical countermeasures.
+- Security analysis and parameter estimation for the new rank-metric SHE assumptions.
 
 ---
 
 ## Previous digests
 
-- [November 17–23, 2026](digests/2026/2026-11-23.md)
-- [November 10–16, 2026](digests/2026/2026-11-16.md)
-- [November 3–9, 2026](digests/2026/2026-11-09.md)
-- [October 27–November 2, 2026](digests/2026/2026-11-02.md)
-- [October 20–26, 2026](digests/2026/2026-10-26.md)
-- [October 13–19, 2026](digests/2026/2026-10-19.md)
-- [October 6–12, 2026](digests/2026/2026-10-12.md)
-- [September 29–October 5, 2026](digests/2026/2026-10-05.md)
-- [September 22–28, 2026](digests/2026/2026-09-28.md)
-- [September 15–21, 2026](digests/2026/2026-09-21.md)
-- [September 8–14, 2026](digests/2026/2026-09-14.md)
-- [September 1–7, 2026](digests/2026/2026-09-07.md)
-- [August 18–24, 2026](digests/2026/2026-08-24.md)
-- [August 11–17, 2026](digests/2026/2026-08-17.md)
-- [August 4–10, 2026](digests/2026/2026-08-10.md)
-- [July 28–August 3, 2026](digests/2026/2026-08-03.md)
-- [July 21–27, 2026](digests/2026/2026-07-27.md)
+- [2026-11-30](digests/2026/2026-11-30.md)
+- [2026-11-23](digests/2026/2026-11-23.md)
+- [2026-11-16](digests/2026/2026-11-16.md)
+- [2026-11-09](digests/2026/2026-11-09.md)
+- [2026-11-02](digests/2026/2026-11-02.md)
+- [2026-10-26](digests/2026/2026-10-26.md)
+- [2026-10-19](digests/2026/2026-10-19.md)
+- [2026-10-12](digests/2026/2026-10-12.md)
+- [2026-10-05](digests/2026/2026-10-05.md)
+- [2026-09-28](digests/2026/2026-09-28.md)
+- [2026-09-21](digests/2026/2026-09-21.md)
+- [2026-09-14](digests/2026/2026-09-14.md)
+- [2026-09-07](digests/2026/2026-09-07.md)
+- [2026-08-24](digests/2026/2026-08-24.md)
+- [2026-08-17](digests/2026/2026-08-17.md)
+- [2026-08-10](digests/2026/2026-08-10.md)
+- [2026-08-03](digests/2026/2026-08-03.md)
+- [2026-07-27](digests/2026/2026-07-27.md)
 
-## About this archive
+---
 
-This repository contains weekly research summaries, links, relevance assessments, and caveats. It does not contain the digest-generation tool or workflow source code. These digests distinguish authors’ claims from independently verified results where possible and are not substitutes for reading the primary papers.
+This repository contains published research summaries only. The private workflow that prepares them is not included.
