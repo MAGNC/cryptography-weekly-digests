@@ -1,123 +1,124 @@
 # Cryptography Weekly Digests
 
-The newest issue is displayed in full below. [Open the archived copy for December 14, 2026](digests/2026/2026-12-14.md).
+The newest issue is displayed in full below. [Open the archived copy for December 21, 2026](digests/2026/2026-12-21.md).
 
 ---
 
 ## Weekly Cryptography Research Digest
 
-**Coverage:** first public postings from December 8–14, 2026. Cross-posts were deduplicated; ordinary revisions and papers first posted before the window were excluded.
+**Coverage:** first public postings from December 15–21, 2026. Cross-posts were deduplicated; ordinary revisions and papers first posted before the window were excluded.
 
 ### Executive summary
 
-This week combines unusually consequential implementation attacks with several strong theoretical results. A Rowhammer study reports full secret-key recovery from Kyber and Dilithium reference implementations after a single targeted bit flip, while an Internet-scale analysis of more than ten billion signatures reports recovering over 410,000 private keys affected by weak or reused nonces. On the theory side, new work resolves a long-standing question about degree-two randomized encodings and gives subpolynomial-communication PIR against (t) colluding servers using the minimum (t+1) servers. Additional results advance homomorphic-encryption linear algebra, UC analysis of FIDO2, and practical cryptanalysis of RIPEMD-128 and ML-KEM implementations; all are fresh author claims requiring independent review.
+This week combines two notable foundational results with several unusually concrete systems and security analyses. New work constructs broadcast encryption from plain Learning with Errors without a trusted setup, while a separate paper closes the adaptive quantum-security round bounds for the Luby–Rackoff construction. On the applied side, researchers quantify which parts of proof generation can be made non-amortizable, lower estimated strong-unforgeability margins for ML-DSA-65 and ML-DSA-87 under a new split-sieve model, and report subsecond private retrieval over a 16-terabyte database using ordinary CPUs. Formal protocol analysis and model-extraction work round out the week; all results below are fresh author claims requiring independent validation.
 
 ### Most relevant papers
 
-1. [Quadratic Statistical Randomized Encoding for All Functions](https://eprint.iacr.org/2026/3345)  
-   **Benny Applebaum · December 13 · Cryptographic foundations / secure computation**
+1. [Broadcast Encryption from Plain Learning with Errors](https://eprint.iacr.org/2026/3383)  
+   **Brent Waters, David J. Wu · December 15 · Post-quantum cryptography**
 
-   The paper resolves a question dating to Ishai and Kushilevitz by showing that every finite function admits a degree-two, three-local randomized encoding with correctness and statistical-privacy errors at most (2^{-lambda}). It also derives consequences for optimal-locality cryptography, complexity theory, and non-interactive multiparty computation.
+   The authors construct broadcast encryption from the ordinary LWE assumption, without relying on structured lattice assumptions. The scheme supports flexible, distributed, setup-free use and achieves ciphertext size proportional to the square root of the recipient set, up to security-parameter factors, with adaptive security.
 
-   **Why it matters:** Degree two and locality three are natural lower-complexity targets, so universality at these parameters closes a persistent foundational gap.  
-   **Caveat:** The construction is efficient directly for (mathrm{NC}^1) and selected log-space classes; extending efficiency to every polynomial-time function invokes an additional one-way-function assumption, and the new proof needs scrutiny.
+   **Why it matters:** Broadcast encryption from plain LWE has been a central missing primitive in lattice cryptography, and removing trusted setup broadens the construction's conceptual reach.  
+   **Caveat:** The result is primarily asymptotic; square-root ciphertext growth and the fresh security proof still need concrete parameterization and implementation study.
 
-2. [Flipping CRYSTALS: Generic Key Recovery via Rowhammer in Kyber and Dilithium](https://eprint.iacr.org/2026/3328)  
-   **Qian Du, Jinnuo Li, Haodong Jiang, Chi Cheng, Jian Weng · December 12 · Post-quantum implementation attacks**
+2. [4-round (resp. 5-round) Luby–Rackoff Construction Is—Indeed—a qPRP (resp. qSPRP)](https://arxiv.org/abs/2612.31358)  
+   **Ritam Bhaumik · December 18 · Quantum cryptographic foundations**
 
-   The authors report a unified Rowhammer fault attack against polynomial-sampling logic shared by Kyber and Dilithium, standardized as ML-KEM and ML-DSA. Their end-to-end experiments on reference implementations claim that one injected bit flip enables complete secret-key recovery: Kyber recovery reduces to linear equations, while two signing-phase paths are demonstrated for Dilithium.
+   The paper proves that four Feistel rounds give an adaptively secure quantum pseudorandom permutation and five rounds give a quantum strong pseudorandom permutation. These match the classical optimal round counts while allowing quantum superposition queries.
 
-   **Why it matters:** The work targets two deployed post-quantum standards and a shared implementation building block rather than their underlying mathematical assumptions.  
-   **Caveat:** Exploitation requires a suitable Rowhammer fault capability; effects on hardened production libraries, protected memory, and different samplers remain unknown.
+   **Why it matters:** Luby–Rackoff is foundational to block-cipher theory, and completing its adaptive quantum analysis closes a long-standing gap between classical and quantum security.  
+   **Caveat:** The proof is new, and the optimal quantitative dependence on the adversary's query count remains open.
 
-3. [Harvesting Private Keys at Internet Scale: A Ten Billion Signature Study of Weak Nonces in Digital Signatures](https://arxiv.org/abs/2612.18307)  
-   **Samson Umezulike, Fabian Bäumer, Sebastian Strasda, Sebastian Schinzel, Marcus Brinkmann, Fabian Ising · December 11 · Digital signatures / measurement**
+3. [Non-Amortizable Arguments](https://eprint.iacr.org/2026/3402)  
+   **Dan Boneh, Joseph Bonneau, Jessica Chen, Zachary DeStefano, William Wang, Lucas Xia · December 15 · Zero knowledge / proof systems**
 
-   Across more than ten billion ECDSA, Schnorr, and EdDSA signatures from seven blockchain and network-protocol sources, the authors find biased and reused nonces, including cross-key reuse by operators signing for multiple keys. They report recovering 410,566 private keys associated with about USD 6.6 million at measurement time.
+   The authors formalize tagged non-interactive arguments whose prover work cannot be substantially shared across different tags, and give a random-oracle compiler with negligible overhead. Their case study estimates that 19–40% of zkEVM proving work—principally hashing—can be made provably non-amortizable, while also showing that some proof systems retain large opportunities for shared work.
 
-   **Why it matters:** It provides large-scale evidence that well-known nonce-generation failures remain exploitable in active systems, including newer Schnorr and EdDSA deployments.  
-   **Caveat:** The affected-key and asset totals depend on the selected datasets, attribution rules, collection period, and market values; the study does not imply a flaw in correctly implemented signature schemes.
+   **Why it matters:** Proof markets and decentralized prover networks need a precise way to distinguish genuinely repeated computation from work that can be silently reused.  
+   **Caveat:** The guarantee is expressed through random-oracle queries and protects only selected computation; it does not prove that an entire prover workload was independently performed.
 
-4. [(t)-Private, ((t+1))-Server PIR with Subpolynomial Communication](https://eprint.iacr.org/2026/3307)  
-   **Josh Alman, Yizhi Huang, Kevin Yeo · December 11 · Private information retrieval**
+4. [Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA](https://eprint.iacr.org/2026/3399)  
+   **Prashanth Ramakrishna · December 15 · Post-quantum cryptanalysis**
 
-   For every fixed (tgeq2), the paper gives information-theoretic PIR private against any (t) colluding servers while using the minimum (t+1) servers. Communication is (2^{O(sqrt{log nloglog n})}), matching the subpolynomial form previously available for one-private two-server PIR, using a new nonlinear secret-sharing construction.
+   The paper develops multi-vector split-sieve attacks tailored to the structured “Z-shape” lattices arising in ML-DSA, rather than replacing them with a randomized-basis abstraction. Under the stated cost model, it estimates strong-unforgeability security near 165.3 bits for ML-DSA-65 and 235.2 bits for ML-DSA-87, respectively 6.5 and 12.6 bits below the cited prior estimates.
 
-   **Why it matters:** Earlier generic privacy amplification needed (2^t) servers, so reaching (t+1) materially improves the collusion/server trade-off.  
-   **Caveat:** The result assumes replicated data across multiple noncolluding servers and fixed (t); it is asymptotic rather than a deployment benchmark.
+   **Why it matters:** Security estimates for standardized signatures should reflect the actual lattice geometry and the best known memory–time tradeoffs.  
+   **Caveat:** These are analytical Core-SVP estimates, not demonstrated forgeries; conclusions depend on the sieve, memory, and cost assumptions.
 
-5. [The First Practical Semi-Free-Start Collision for Full RIPEMD-128](https://eprint.iacr.org/2026/3251)  
-   **Zhuolong Zhang, Shiyao Chen, Guowei Liu, Chenhao Jia, Meiqin Wang · December 8 · Symmetric cryptanalysis**
+5. [Complete Characterization of Fairness in Secure Two-Party Computation](https://eprint.iacr.org/2026/3370)  
+   **Bar Alon · December 15 · MPC / cryptographic foundations**
 
-   The authors report the first practical semi-free-start collision for the complete 64-step RIPEMD-128 compression function. Their attack improves on a (2^{61.57})-complexity theoretical result and produces a colliding pair in about 2.7 hours with negligible memory.
+   Assuming oblivious transfer, the paper characterizes which fixed finite two-party functionalities admit full security with fairness: precisely those that are not semi-balanced. The characterization covers asymmetric and randomized functionalities with arbitrary finite outputs and is extended to a related three-party setting with a solitary output.
 
-   **Why it matters:** It converts a full-compression-function attack from a theoretical estimate into a practical experiment on a standardized legacy design.  
-   **Caveat:** A semi-free-start collision lets the attacker choose the chaining value; it is not a standard collision for the RIPEMD-128 hash function.
+   **Why it matters:** Fair output delivery is one of the sharpest limitations of two-party computation, and a complete boundary replaces a collection of partial positive and negative results.  
+   **Caveat:** The theorem concerns fixed finite functionalities under an OT assumption; it does not by itself yield practical protocols for large or stateful computations.
 
-6. [Survival of the Compressible: Breaking the Compression Barrier in Hertzbleed Analysis of Standardized ML-KEM](https://eprint.iacr.org/2026/3259)  
-   **Tianrun Yu, Ruoyu Ding, Chi Cheng, Yanbin Pan, Jian Weng · December 8 · Post-quantum side channels**
+6. [BevoDB: Subsecond PIR on Multi-Terabyte DBs Without GPUs or Client Hints](https://arxiv.org/abs/2612.27817)  
+   **Nitin Mathai, Talia Q. Chen, David J. Wu, Vijay Chidambaram · December 17 · Private information retrieval**
 
-   The paper constructs chosen ciphertexts that remain valid through ML-KEM compression while producing exploitable NTT-domain frequency leakage. The authors demonstrate modular-hint extraction against standardized (	extsf{Indcpa.Dec}), more than four times faster than an earlier method, and feed the hints into a lattice procedure to recover the secret key.
+   BevoDB reports a 952-millisecond end-to-end lookup over a 16-terabyte database distributed across 32 CPU servers, with 914 KB of communication and no client-specific hints or non-collusion assumption. A 256-GB security-log workload completes two private lookups in under 120 milliseconds in the authors' evaluation.
 
-   **Why it matters:** It removes the compression obstacle that previously limited this Hertzbleed-style technique to simplified ML-KEM variants.  
-   **Caveat:** Carrying the signal through the re-encryption performed by full CCA-secure (	extsf{ML-KEM.Decaps}) remains open.
+   **Why it matters:** It moves single-server PIR toward database sizes and latency budgets relevant to production services without requiring GPUs or client preprocessing.  
+   **Caveat:** The headline result uses a provisioned 32-server deployment and selected record, network, and hardware configurations; independent reproduction and cost analysis are needed.
 
-7. [Provable Security of FIDO2 in the UC Framework](https://eprint.iacr.org/2026/3337)  
-   **Yuxuan Wang, You Lyu, Shengli Liu · December 12 · Authentication protocols**
+7. [Formal Semantics for Tamarin's Language in Lean and Translation to Dynamic Epistemic Logic](https://eprint.iacr.org/2026/3385)  
+   **Cas Cremers, Kevin Milner, Théophile Wallez · December 15 · Protocol verification**
 
-   The authors define universal-composability functionalities for CTAP 2.1, WebAuthn 2, and FIDO2, and prove UC security for WebAuthn 2. Their analysis finds that CTAP 2.1—and consequently FIDO2—achieves UC security only against adversaries restricted during binding; replacing that phase with UC-secure PAKE yields proposed CTAP 2.1* and FIDO2* variants.
+   The authors give a Lean 4 semantics for a substantial fragment of Tamarin's input language and translate models into Bob DyLean for certificate generation. They report automatic handling of 9,865 selected lemma instances, including models of SPDM 1.2 and a 205-rule Bluetooth protocol.
 
-   **Why it matters:** FIDO2 is widely deployed, and composable analysis can reveal assumptions hidden by standalone game-based models.  
-   **Caveat:** The result concerns formal models and a proposed protocol modification, not a demonstrated attack on deployed authenticators; compatibility and implementation costs are not evaluated.
+   **Why it matters:** Connecting an established symbolic verifier to independently checkable proof certificates can reduce trust in the toolchain and make large protocol analyses easier to audit.  
+   **Caveat:** Coverage is limited to supported language and equational-theory fragments; replaying certificates does not validate unsupported Tamarin features or the fidelity of every model.
 
-8. [A New Class of Matrices with (O(nlog n)) Multiplication, and Applications to Homomorphic Encryption](https://eprint.iacr.org/2026/3253)  
-   **Craig Gentry, Yeongmin Lee, Yongwoo Lee, Eunmo Yang · December 8 · Fully homomorphic encryption**
+8. [Full Parameter Extraction on Multilayer Transformers with Discrete Token-ID Inputs](https://arxiv.org/abs/2612.30743)  
+   **Zirui Chen, Jiaqi Zheng, Shi Tang, Xiaoyang Dong · December 18 · Model extraction / applied cryptanalysis**
 
-   The paper introduces DFT-pattern matrices whose group-indexed structure exposes convolution, enabling (O(nlog n)) matrix-vector multiplication at multiplicative depth one. Applied to Gentry–Lee bootstrapping, the method reduces the claimed asymptotic per-slot cost from (O(n)) to (O(log n)), and the authors argue that it extends to batched BGV, BFV, and CKKS bootstrapping.
+   With a known Llama-2-style architecture, discrete token-ID queries, and full last-position logits, the authors reconstruct all parameters of small multilayer transformer decoders. Across nine random width-64, float64 models of depth two, three, and six, they report near-exact recovery and unchanged top-1 predictions; the six-block case uses roughly (2^{20.47}) queries.
 
-   **Why it matters:** Fast structured linear transforms are central to bootstrapping and could benefit several major FHE families.  
-   **Caveat:** The headline improvements are asymptotic; concrete implementations, constants, memory use, and comparisons with tuned bootstrappers are still needed.
+   **Why it matters:** It extends exact parameter-extraction attacks beyond shallow or continuous-input settings to the token interface used by language models.  
+   **Caveat:** The experiments use small random full-precision models, a known architecture, full logits, and a very large query budget; applicability to quantized, stochastic, or API-restricted production models is unknown.
 
 ### Other notable work by topic
 
-- **Coding and proof systems:** [Elliptic Codes Beyond Johnson](https://eprint.iacr.org/2026/3310) gives deterministic list decoding to capacity for one-point elliptic codes and derives correlated-agreement guarantees relevant to proximity testing.
-- **Post-quantum foundations:** [Learning from Modular Bits with an Application to Post-Quantum Encryption](https://arxiv.org/abs/2612.17488) proves worst-case NP-hardness for prescribed-bit modular learning and proposes encryption reduced to worst-case approximate SVP.
-- **Verifiable encrypted computation:** [Verifiable CryptoNets](https://arxiv.org/abs/2612.12546) combines CKKS inference with succinct proofs and reports end-to-end MNIST and CIFAR-10 evaluations.
-- **Privacy-preserving machine learning:** [End-to-End Cryptanalytic Extraction of Privacy-Preserving Neural Networks](https://eprint.iacr.org/2026/3275) reports exact-weight recovery against fixed-point MPC inference with probabilistic truncation under adaptive full-logit access.
-- **Credentials and private search:** [OpenAC+](https://eprint.iacr.org/2026/3256) adds generalized predicates, issuer hiding, and private revocation to transparent anonymous credentials; [Sylva](https://eprint.iacr.org/2026/3272) studies doubly oblivious approximate-nearest-neighbor search using proximity graphs.
-- **Version note:** [Groth’s Lower Bound Is Tight](https://eprint.iacr.org/2026/3250) first appeared on December 7, although some feeds listed it on December 8; it was therefore excluded from this week’s ranking rather than counted twice.
+- **Proofs and encrypted computation:** [Auditorus](https://eprint.iacr.org/2026/3392) reports verifiable functional bootstrapping at about 0.25 seconds per bootstrap in a 128-operation chain, with a 137-KiB proof and 34-millisecond verification. [Sub-One-Bit Distributed Garbling against Dishonest Majority](https://eprint.iacr.org/2026/3367) gives constant-round distributed garbling with sub-one-bit-per-gate communication under its stated assumptions.
+- **Post-quantum implementation assurance:** [Which Required Checks Can ACVP Detect?](https://eprint.iacr.org/2026/3388) uses mutation analysis to examine how effectively standardized validation tests detect missing ML-KEM and ML-DSA checks. [Rich Preprocessing for MPC-in-the-Head](https://eprint.iacr.org/2026/3387) studies a broader preprocessing model for this post-quantum signature design technique.
+- **Privacy and zero knowledge:** [Fuzzy Private Set Intersection](https://eprint.iacr.org/2026/3382) develops privacy-preserving matching when records are similar rather than exactly equal. [zkAFig](https://eprint.iacr.org/2026/3381) applies zero knowledge to authenticity claims for configurable AI-generated figures.
+- **Applied extraction:** [Cryptanalytic Extraction of Gated Recurrent LSTM Networks](https://eprint.iacr.org/2026/3361) extends model-recovery analysis to recurrent architectures.
+- **Window exclusions:** [ALCHEMY](https://eprint.iacr.org/2026/3365) and [Practical Collision Attacks on RIPEMD160](https://eprint.iacr.org/2026/3360) were first posted on December 14, so they were excluded rather than counted as December 15–21 publications.
 
 ### Watch next
 
-- Independent reproduction of the single-bit Rowhammer attacks and assessments of production ML-KEM/ML-DSA implementations with memory protections.
-- Responsible-disclosure responses from affected signature operators and measurements of how quickly exposed keys and funds are migrated.
-- Proof-level review and concrete instantiations of quadratic randomized encodings and minimal-server collusion-resistant PIR.
-- Whether the ML-KEM frequency attack can survive full decapsulation’s Fujisaki–Okamoto re-encryption.
-- Implementations showing whether DFT-pattern matrices and elliptic-code decoding improve real FHE and proof-system workloads.
+- Concrete parameters and implementations for the plain-LWE broadcast-encryption construction.
+- Independent proof review of the adaptive quantum Luby–Rackoff bounds and the fairness characterization.
+- Estimator updates or parameter discussion prompted by the ML-DSA split-sieve analysis.
+- Reproduction of BevoDB's latency and cost on different networks, record sizes, and server counts.
+- Expansion of Lean-certified Tamarin semantics to more equational theories and production protocol models.
+- Whether transformer extraction remains effective against quantization, logit truncation, stochastic decoding, and rate limits.
 
 ---
 
 ## Previous digests
 
-- [2026-12-07](digests/2026/2026-12-07.md)
-- [2026-11-30](digests/2026/2026-11-30.md)
-- [2026-11-23](digests/2026/2026-11-23.md)
-- [2026-11-16](digests/2026/2026-11-16.md)
-- [2026-11-09](digests/2026/2026-11-09.md)
-- [2026-11-02](digests/2026/2026-11-02.md)
-- [2026-10-26](digests/2026/2026-10-26.md)
-- [2026-10-19](digests/2026/2026-10-19.md)
-- [2026-10-12](digests/2026/2026-10-12.md)
-- [2026-10-05](digests/2026/2026-10-05.md)
-- [2026-09-28](digests/2026/2026-09-28.md)
-- [2026-09-21](digests/2026/2026-09-21.md)
-- [2026-09-14](digests/2026/2026-09-14.md)
-- [2026-09-07](digests/2026/2026-09-07.md)
-- [2026-08-24](digests/2026/2026-08-24.md)
-- [2026-08-17](digests/2026/2026-08-17.md)
-- [2026-08-10](digests/2026/2026-08-10.md)
-- [2026-08-03](digests/2026/2026-08-03.md)
-- [2026-07-27](digests/2026/2026-07-27.md)
+- [December 14, 2026](digests/2026/2026-12-14.md)
+- [December 7, 2026](digests/2026/2026-12-07.md)
+- [November 30, 2026](digests/2026/2026-11-30.md)
+- [November 23, 2026](digests/2026/2026-11-23.md)
+- [November 16, 2026](digests/2026/2026-11-16.md)
+- [November 9, 2026](digests/2026/2026-11-09.md)
+- [November 2, 2026](digests/2026/2026-11-02.md)
+- [October 26, 2026](digests/2026/2026-10-26.md)
+- [October 19, 2026](digests/2026/2026-10-19.md)
+- [October 12, 2026](digests/2026/2026-10-12.md)
+- [October 5, 2026](digests/2026/2026-10-05.md)
+- [September 28, 2026](digests/2026/2026-09-28.md)
+- [September 21, 2026](digests/2026/2026-09-21.md)
+- [September 14, 2026](digests/2026/2026-09-14.md)
+- [September 7, 2026](digests/2026/2026-09-07.md)
+- [August 24, 2026](digests/2026/2026-08-24.md)
+- [August 17, 2026](digests/2026/2026-08-17.md)
+- [August 10, 2026](digests/2026/2026-08-10.md)
+- [August 3, 2026](digests/2026/2026-08-03.md)
+- [July 27, 2026](digests/2026/2026-07-27.md)
 
 ---
 
