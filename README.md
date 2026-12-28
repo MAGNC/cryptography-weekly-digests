@@ -1,104 +1,101 @@
 # Cryptography Weekly Digests
 
-The newest issue is displayed in full below. [Open the archived copy for December 21, 2026](digests/2026/2026-12-21.md).
+The newest issue is displayed in full below. [Open the archived copy for December 28, 2026](digests/2026/2026-12-28.md).
 
 ---
 
 ## Weekly Cryptography Research Digest
 
-**Coverage:** first public postings from December 15–21, 2026. Cross-posts were deduplicated; ordinary revisions and papers first posted before the window were excluded.
+**Coverage: December 22–28, 2026 (inclusive).** Dates use the earliest archive record located; December 23 for the arXiv entry is its v1 submission date. Cross-posts and in-window revisions are counted once. This issue focuses on constructive and defensive work. Where direct ePrint retrieval was unavailable, paper metadata and claims were checked against mirrored author abstracts. Proofs and benchmarks were not independently reproduced.
 
 ### Executive summary
 
-This week combines two notable foundational results with several unusually concrete systems and security analyses. New work constructs broadcast encryption from plain Learning with Errors without a trusted setup, while a separate paper closes the adaptive quantum-security round bounds for the Luby–Rackoff construction. On the applied side, researchers quantify which parts of proof generation can be made non-amortizable, lower estimated strong-unforgeability margins for ML-DSA-65 and ML-DSA-87 under a new split-sieve model, and report subsecond private retrieval over a 16-terabyte database using ordinary CPUs. Formal protocol analysis and model-extraction work round out the week; all results below are fresh author claims requiring independent validation.
+This week’s strongest systems results move costs around rather than eliminate them: a ring-free FHE prototype reports millisecond ciphertext refresh under extra assumptions, while a private-retrieval system trades substantial one-time setup for small online transfers. Iris shifts signing work to a stronger server so a constrained client can participate in generating a standard ML-DSA signature. In zero knowledge, zk8 targets byte-oriented workloads, Binius64+1 strengthens guarantees for a modified proof system, and two applications show how to validate photo edits or guide program synthesis without disclosing the original input. A separate result extends secret-key policy encryption to circuits whose size need not be fixed at setup.
 
 ### Most relevant papers
 
-1. [Broadcast Encryption from Plain Learning with Errors](https://eprint.iacr.org/2026/3383)  
-   **Brent Waters, David J. Wu · December 15 · Post-quantum cryptography**
+1. [Fully Homomorphic Encryption without Rings: Plain LWE with a Practical Error Refresh](https://eprint.iacr.org/2026/3618)  
+   **Philippe Chartier, Mohammed Lemou · December 24 · Fully homomorphic encryption**
 
-   The authors construct broadcast encryption from the ordinary LWE assumption, without relying on structured lattice assumptions. The scheme supports flexible, distributed, setup-free use and achieves ciphertext size proportional to the square root of the recipient set, up to security-parameter factors, with adaptive security.
+   The authors build a ciphertext refresh for FHE without ring or module structure. On an NVIDIA H200, they report 7.2 ms for refreshing 2-bit messages and 14 ms for 8-bit messages; full function evaluation was still slower than TFHE-rs in their matched-GPU comparison.
 
-   **Why it matters:** Broadcast encryption from plain LWE has been a central missing primitive in lattice cryptography, and removing trusted setup broadens the construction's conceptual reach.  
-   **Caveat:** The result is primarily asymptotic; square-root ciphertext growth and the fresh security proof still need concrete parameterization and implementation study.
+   **Why it matters:** It gives practitioners a concrete performance point for FHE without structured lattices.  
+   **Caveat:** The packed construction relies on two circular-security assumptions, including one not reduced to LWE, and uses 1–7 GB of keys in the reported configurations.
 
-2. [4-round (resp. 5-round) Luby–Rackoff Construction Is—Indeed—a qPRP (resp. qSPRP)](https://arxiv.org/abs/2612.31358)  
-   **Ritam Bhaumik · December 18 · Quantum cryptographic foundations**
+2. [Iris: Asymmetric Two-Party ML-DSA Protocol](https://eprint.iacr.org/2026/3589)  
+   **Li Yao, Zhenkai Hu, Haofei Wang, Kang Yang, Yu Yu · December 23 · Post-quantum signatures / MPC**
 
-   The paper proves that four Feistel rounds give an adaptively secure quantum pseudorandom permutation and five rounds give a quantum strong pseudorandom permutation. These match the classical optimal round counts while allowing quantum superposition queries.
+   Iris lets a constrained client and a more powerful server jointly generate an ML-DSA signature without either holding the whole signing key. The authors give a proof against malicious participants and report averages of 85.92 ms and 12.76 KB of communication per ML-DSA-44 signature in their prototype.
 
-   **Why it matters:** Luby–Rackoff is foundational to block-cipher theory, and completing its adaptive quantum analysis closes a long-standing gap between classical and quantum security.  
-   **Caveat:** The proof is new, and the optimal quantitative dependence on the adversary's query count remains open.
+   **Why it matters:** It targets a common deployment pattern—such as a device and a service—where giving both sides equal work is a poor fit.  
+   **Caveat:** The client savings shift work to the server; capacity and latency need evaluation under realistic loads and networks.
 
-3. [Non-Amortizable Arguments](https://eprint.iacr.org/2026/3402)  
-   **Dan Boneh, Joseph Bonneau, Jessica Chen, Zachary DeStefano, William Wang, Lucas Xia · December 15 · Zero knowledge / proof systems**
+3. [zk8: Efficient zero-knowledge proofs for byte circuits](https://eprint.iacr.org/2026/3620)  
+   **Zile Huang, Zachary DeStefano, Michael Walfish · December 24 · Zero knowledge**
 
-   The authors formalize tagged non-interactive arguments whose prover work cannot be substantially shared across different tags, and give a random-oracle compiler with negligible overhead. Their case study estimates that 19–40% of zkEVM proving work—principally hashing—can be made provably non-amortizable, while also showing that some proof systems retain large opportunities for shared work.
+   zk8 treats bytes, rather than individual bits, as the natural units of a circuit. The authors implement a sum-check-based proof system for this representation and report substantially higher throughput than their selected baselines on byte-oriented workloads.
 
-   **Why it matters:** Proof markets and decentralized prover networks need a precise way to distinguish genuinely repeated computation from work that can be silently reused.  
-   **Caveat:** The guarantee is expressed through random-oracle queries and protects only selected computation; it does not prove that an entire prover workload was independently performed.
+   **Why it matters:** A byte-native representation fits workloads such as FP8 arithmetic, bitwise operations, and regular-expression matching without forcing every operation into a bit-level description.  
+   **Caveat:** The gains are workload- and baseline-dependent; they do not establish a general advantage over other proof systems.
 
-4. [Beyond the Randomized-Basis: Split-Sieve Attacks on ML-DSA](https://eprint.iacr.org/2026/3399)  
-   **Prashanth Ramakrishna · December 15 · Post-quantum cryptanalysis**
+4. [SPAE: Communication-Efficient Single-Server PIR with Sublinear Computation](https://eprint.iacr.org/2026/3619)  
+   **Xukun Wang, Hu Tan, Ying Zhang · December 24 · Private information retrieval**
 
-   The paper develops multi-vector split-sieve attacks tailored to the structured “Z-shape” lattices arising in ML-DSA, rather than replacing them with a randomized-basis abstraction. Under the stated cost model, it estimates strong-unforgeability security near 165.3 bits for ML-DSA-65 and 235.2 bits for ML-DSA-87, respectively 6.5 and 12.6 bits below the cited prior estimates.
+   SPAE lets a client retrieve a record without telling the server which record it chose. For 8-KiB records in a 64-TiB database, the authors report 19 KiB of online communication and 43.94 KiB per query on average once hint refreshes are included.
 
-   **Why it matters:** Security estimates for standardized signatures should reflect the actual lattice geometry and the best known memory–time tradeoffs.  
-   **Caveat:** These are analytical Core-SVP estimates, not demonstrated forgeries; conclusions depend on the sieve, memory, and cost assumptions.
+   **Why it matters:** It shows how to combine small downloads with sublinear amortized server work without periodically repeating the initial preprocessing.  
+   **Caveat:** Initial offline communication was still 6.25 TiB for that database, so setup needs to be amortized over enough queries.
 
-5. [Complete Characterization of Fairness in Secure Two-Party Computation](https://eprint.iacr.org/2026/3370)  
-   **Bar Alon · December 15 · MPC / cryptographic foundations**
+5. [Binius64+1: Zero Knowledge and Straight-Line Extraction in the QROM, with Smaller Proofs](https://eprint.iacr.org/2026/3591)  
+   **Vincenzo Botta, Emanuele Ragnoli · December 23 · Post-quantum proof systems**
 
-   Assuming oblivious transfer, the paper characterizes which fixed finite two-party functionalities admit full security with fairness: precisely those that are not semi-balanced. The characterization covers asymmetric and randomized functionalities with arbitrary finite outputs and is extended to a related three-party setting with a solitary output.
+   The authors prove statistical zero knowledge and straight-line extraction guarantees for a modified Binius64 in the quantum random-oracle model. On ten upstream example circuits, they report proofs 25–59% smaller and faster verification with the modified design.
 
-   **Why it matters:** Fair output delivery is one of the sharpest limitations of two-party computation, and a complete boundary replaces a collection of partial positive and negative results.  
-   **Caveat:** The theorem concerns fixed finite functionalities under an OT assumption; it does not by itself yield practical protocols for large or stateful computations.
+   **Why it matters:** The guarantees address specific properties assumed by proposals for post-quantum wallet authentication.  
+   **Caveat:** They apply to the modified protocol, not unmodified Binius64; the authors neither prove zero knowledge for upstream’s padding nor demonstrate an attack on it.
 
-6. [BevoDB: Subsecond PIR on Multi-Terabyte DBs Without GPUs or Client Hints](https://arxiv.org/abs/2612.27817)  
-   **Nitin Mathai, Talia Q. Chen, David J. Wu, Vijay Chidambaram · December 17 · Private information retrieval**
+6. [Secret-Key CP-ABE for Unbounded Circuits from Plain LWE](https://eprint.iacr.org/2026/3530)  
+   **Jaehyung Kim · December 22 · Attribute-based encryption**
 
-   BevoDB reports a 952-millisecond end-to-end lookup over a 16-terabyte database distributed across 32 CPU servers, with 914 KB of communication and no client-specific hints or non-collusion assumption. A 256-GB security-log workload completes two private lookups in under 120 milliseconds in the authors' evaluation.
+   The paper constructs secret-key encryption in which a ciphertext can specify an access policy without fixing a circuit depth, width, or input length at setup. The secret portion of an attribute key depends on the security parameter, not on the size of the policy circuit.
 
-   **Why it matters:** It moves single-server PIR toward database sizes and latency budgets relevant to production services without requiring GPUs or client preprocessing.  
-   **Caveat:** The headline result uses a provisioned 32-server deployment and selected record, network, and hardware configurations; independent reproduction and cost analysis are needed.
+   **Why it matters:** A deployment could support more complex access policies over time without sizing secret attribute keys for a particular circuit budget in advance.  
+   **Caveat:** This is a selective-security result in the secret-key setting. It assumes quasipolynomial hardness of LWE with a superpolynomial modulus-to-noise ratio and does not establish practical costs.
 
-7. [Formal Semantics for Tamarin's Language in Lean and Translation to Dynamic Epistemic Logic](https://eprint.iacr.org/2026/3385)  
-   **Cas Cremers, Kevin Milner, Théophile Wallez · December 15 · Protocol verification**
+7. [Verbatim: Zero-Knowledge Proofs of Photo Edits for Cameras Already on the Market](https://eprint.iacr.org/2026/3533)  
+   **Jipeng Zhang, Jiaheng Zhang · December 22 · Image provenance / zero knowledge**
 
-   The authors give a Lean 4 semantics for a substantial fragment of Tamarin's input language and translate models into Bob DyLean for certificate generation. They report automatic handling of 9,865 selected lemma instances, including models of SPDM 1.2 and a 205-rule Bluetooth protocol.
+   Verbatim proves that a published image is a permitted edit of a JPEG signed by a compatible, unmodified C2PA camera. It supports edits such as cropping and redaction without revealing the original pixels; the authors report 1.39 seconds of proving time for a 12.5-megapixel quarter crop on eight server cores.
 
-   **Why it matters:** Connecting an established symbolic verifier to independently checkable proof certificates can reduce trust in the toolchain and make large protocol analyses easier to audit.  
-   **Caveat:** Coverage is limited to supported language and equational-theory fragments; replaying certificates does not validate unsupported Tamarin features or the fidelity of every model.
+   **Why it matters:** Existing camera signatures can anchor verifiable edits without requiring a new sensor or signing pipeline.  
+   **Caveat:** Edits from the same capture remain linkable through public signed metadata. The proof verifies a transformation, not whether the scene was staged or the original camera was trustworthy.
 
-8. [Full Parameter Extraction on Multilayer Transformers with Discrete Token-ID Inputs](https://arxiv.org/abs/2612.30743)  
-   **Zirui Chen, Jiaqi Zheng, Shi Tang, Xiaoyang Dong · December 18 · Model extraction / applied cryptanalysis**
+8. [Program Synthesis from Hidden Test Suites](https://arxiv.org/abs/2612.38844)  
+   **Zunchen Huang · December 23 · Zero knowledge / program synthesis**
 
-   With a known Llama-2-style architecture, discrete token-ID queries, and full last-position logits, the authors reconstruct all parameters of small multilayer transformer decoders. Across nine random width-64, float64 models of depth two, three, and six, they report near-exact recovery and unchanged top-1 predictions; the six-block case uses roughly (2^{20.47}) queries.
+   A test-suite owner gives proof-backed feedback showing that a proposed set of candidate programs fails at least one hidden test, without revealing the test. Using feedback about one candidate at a time, the prototype solved 184 of 206 CodeContests-derived runs, with an information-leakage bound of 13.3 bits about the suite in that evaluation.
 
-   **Why it matters:** It extends exact parameter-extraction attacks beyond shallow or continuous-input settings to the token interface used by language models.  
-   **Caveat:** The experiments use small random full-precision models, a known architecture, full logits, and a very large query budget; applicability to quantized, stochastic, or API-restricted production models is unknown.
+   **Why it matters:** It allows programmers to improve candidates against proprietary or contest test suites while limiting what the feedback exposes.  
+   **Caveat:** Larger feedback sets trade fewer rounds for a looser leakage bound; the benchmark uses program sketches rather than arbitrary programs.
 
 ### Other notable work by topic
 
-- **Proofs and encrypted computation:** [Auditorus](https://eprint.iacr.org/2026/3392) reports verifiable functional bootstrapping at about 0.25 seconds per bootstrap in a 128-operation chain, with a 137-KiB proof and 34-millisecond verification. [Sub-One-Bit Distributed Garbling against Dishonest Majority](https://eprint.iacr.org/2026/3367) gives constant-round distributed garbling with sub-one-bit-per-gate communication under its stated assumptions.
-- **Post-quantum implementation assurance:** [Which Required Checks Can ACVP Detect?](https://eprint.iacr.org/2026/3388) uses mutation analysis to examine how effectively standardized validation tests detect missing ML-KEM and ML-DSA checks. [Rich Preprocessing for MPC-in-the-Head](https://eprint.iacr.org/2026/3387) studies a broader preprocessing model for this post-quantum signature design technique.
-- **Privacy and zero knowledge:** [Fuzzy Private Set Intersection](https://eprint.iacr.org/2026/3382) develops privacy-preserving matching when records are similar rather than exactly equal. [zkAFig](https://eprint.iacr.org/2026/3381) applies zero knowledge to authenticity claims for configurable AI-generated figures.
-- **Applied extraction:** [Cryptanalytic Extraction of Gated Recurrent LSTM Networks](https://eprint.iacr.org/2026/3361) extends model-recovery analysis to recurrent architectures.
-- **Window exclusions:** [ALCHEMY](https://eprint.iacr.org/2026/3365) and [Practical Collision Attacks on RIPEMD160](https://eprint.iacr.org/2026/3360) were first posted on December 14, so they were excluded rather than counted as December 15–21 publications.
+- **Privacy:** [Ariadne](https://eprint.iacr.org/2026/3623) handles approximate private set intersection when either party may misbehave. [Communication-Optimal Eviction Scheduling for Reliable Path ORAM](https://eprint.iacr.org/2026/3630) proves optimality within its public-scheduling model.
+- **Encrypted computation:** [Verifying HE Computation with Low Server Overhead](https://eprint.iacr.org/2026/3628) reports up to 48% added server time in its CKKS tests, with substantial client download costs.
+- **Signatures:** [Two-Scalar Signatures from DDH in the Standard Model](https://eprint.iacr.org/2026/3636) reports 64-byte P-256 signatures without a random oracle, trading compact signatures for a much larger verification key and costly offline work.
+- **Provenance and disclosure:** [zkDarkroom](https://eprint.iacr.org/2026/3561) is a separate RAW-capture and multi-editor design from the authors of Verbatim, not a cross-post. [NeedProof](https://arxiv.org/abs/2612.38128) checks whether requested disclosures are minimal relative to a registered workflow, not whether that workflow accurately represents the user’s intent.
 
 ### Watch next
 
-- Concrete parameters and implementations for the plain-LWE broadcast-encryption construction.
-- Independent proof review of the adaptive quantum Luby–Rackoff bounds and the fairness characterization.
-- Estimator updates or parameter discussion prompted by the ML-DSA split-sieve analysis.
-- Reproduction of BevoDB's latency and cost on different networks, record sizes, and server counts.
-- Expansion of Lean-certified Tamarin semantics to more equational theories and production protocol models.
-- Whether transformer extraction remains effective against quantization, logit truncation, stochastic decoding, and rate limits.
+- Independent checks of the ring-free FHE security assumptions and like-for-like refresh, full evaluation, and batched throughput benchmarks.
+- End-to-end Iris and SPAE deployment costs, including server-side work and one-time data movement.
+- Broader zk8 and Binius64+1 benchmarks, and newsroom tests that measure what Verbatim reveals across multiple edits of the same photo.
 
 ---
 
 ## Previous digests
 
+- [December 21, 2026](digests/2026/2026-12-21.md)
 - [December 14, 2026](digests/2026/2026-12-14.md)
 - [December 7, 2026](digests/2026/2026-12-07.md)
 - [November 30, 2026](digests/2026/2026-11-30.md)
@@ -122,4 +119,4 @@ This week combines two notable foundational results with several unusually concr
 
 ---
 
-This repository contains published research summaries only. The private workflow that prepares them is not included.
+This repository contains research summaries only, not the workflow source code.
